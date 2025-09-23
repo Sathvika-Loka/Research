@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NASA Space Biology AI Explorer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/dist/vis-network.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@framer/motion@10.12.16/dist/framer-motion.js"></script>
+  <style>
+    /* Keep your existing styles */
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #0b0b1e;
+      color: #fff;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    body.light-mode {
+      background-color: #fff;
+      color: #0b0b1e;
+    }
+    .starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+      z-index: -1;
+      display: none;
+    }
+    body.dark-mode .starfield {
+      display: block;
+    }
+    .starfield::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><circle cx="2" cy="2" r="1" fill="white"/></svg>') repeat;
+      animation: twinkle 10s infinite;
+      opacity: 0.3;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.6; }
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      background: linear-gradient(to right, #0b0b1e, #1a1a7f);
+      color: #00f0ff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    body.light-mode .topbar {
+      background: linear-gradient(to right, #e0e0e0, #a0a0ff);
+      color: #0b0b1e;
+    }
+    .topbar .logo {
+      font-size: 24px;
+      text-shadow: 0 0 8px #00f0ff;
+    }
+    body.light-mode .topbar .logo {
+      text-shadow: none;
+    }
+    .topbar .controls button {
+      margin-left: 10px;
+      padding: 8px 12px;
+      background: #222244;
+      border: 1px solid #00f0ff;
+      border-radius: 6px;
+      color: #00f0ff;
+      cursor: pointer;  
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    body.light-mode .topbar .controls button {
+      background: #e0e0e0;
+      border: 1px solid #0b0b1e;
+      color: #0b0b1e;
+    }
+    .topbar .controls button:hover {
+      background: #00f0ff;
+      color: #0b0b1e;
+      transform: scale(1.05);
+    }
+    body.light-mode .topbar .controls button:hover {
+      background: #a0a0ff;
+    }
+    header h1 {
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #00f0ff;
+      text-shadow: 0 0 8px #00f0ff;
+      padding: 20px 30px;
+    }
+    body.light-mode header h1 {
+      color: #0b0b1e;
+      text-shadow: none;
+    }
+    .search-panel {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 20px;
+      gap: 10px;
+    }
+    .search-panel input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 2px solid #00f0ff;
+      background-color: #111144;
+      color: #fff;
+      font-size: 16px;
+    }
+    body.light-mode .search-panel input {
+      border: 2px solid #0b0b1e;
+      background-color: #f0f0f0;
+      color: #0b0b1e;
+    }
+    .search-panel button {
+      padding: 12px 18px;
+      border-radius: 8px;
+      background-color: #00f0ff;
+      color: #0b0b1e;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s;
+    }
+    body.light-mode .search-panel button {
+      background-color: #a0a0ff;
+    }
+    .search-panel button:hover {
+      background: #00ccff;
+      transform: scale(1.05);
+    }
+    body.light-mode .search-panel button:hover {
+      background: #8080ff;
+    }
+    .left-panel {
+      width: 20%;
+      background-color: #111144;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    body.light-mode .left-panel {
+      background-color: #f0f0f0;
+    }
+    .accordion {
+      margin-bottom: 10px;
+    }
+    .accordion-header {
+      background: #222244;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #00f0ff;
+      font-weight: bold;
+    }
+    body.light-mode .accordion-header {
+      background: #e0e0e0;
+      color: #0b0b1e;
+    }
+    .accordion-content {
+      display: none;
+      padding: 10px;
+      background: #1a1a7f;
+      border-radius: 6px;
+    }
+    body.light-mode .accordion-content {
+      background: #d0d0ff;
+    }
+    .accordion-content.active {
+      display: block;
+    }
+    .slider, .checkboxes {
+      margin: 10px 0;
+    }
+    .action-buttons button {
+      width: 100%;
+      padding: 12px;
+      margin: 5px 0;
+      background: #00f0ff;
+      color: #0b0b1e;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    body.light-mode .action-buttons button {
+      background: #a0a0ff;
+    }
+    .action-buttons button:hover {
+      background: #00ccff;
+      transform: scale(1.05);
+    }
+    body.light-mode .action-buttons button:hover {
+      background: #8080ff;
+    }
+    .main-container {
+      display: flex;
+      gap: 20px;
+      padding: 0 20px 20px 20px;
+    }
+    .center-panel {
+      flex: 1;
+      background-color: #1a1a7f;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    body.light-mode .center-panel {
+      background-color: #d0d0ff;
+    }
+    .right-panel {
+      width: 20%;
+      background-color: #111144;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    body.light-mode .right-panel {
+      background-color: #f0f0f0;
+    }
+    .card {
+      background-color: #222244;
+      border: 1px solid #00f0ff;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    body.light-mode .card {
+      background-color: #e0e0e0;
+      border: 1px solid #0b0b1e;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 0 10px #00f0ff;
+    }
+    body.light-mode .card:hover {
+      box-shadow: 0 0 10px #0b0b1e;
+    }
+    .card h3 {
+      margin: 0 0 10px 0;
+      color: #00f0ff;
+    }
+    body.light-mode .card h3 {
+      color: #0b0b1e;
+    }
+    .card p {
+      margin: 5px 0;
+    }
+    .card ul {
+      margin: 5px 0 5px 20px;
+    }
+    .card-buttons button {
+      margin-right: 10px;
+      padding: 8px 12px;
+      background: #222244;
+      border: 1px solid #00f0ff;
+      border-radius: 6px;
+      color: #00f0ff;
+      cursor: pointer;
+    }
+    body.light-mode .card-buttons button {
+      background: #e0e0e0;
+      border: 1px solid #0b0b1e;
+      color: #0b0b1e;
+    }
+    .card-buttons button:hover {
+      background: #00f0ff;
+      color: #0b0b1e;
+    }
+    body.light-mode .card-buttons button:hover {
+      background: #a0a0ff;
+    }
+    .knowledge-graph {
+      height: 300px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+    }
+    body.light-mode .knowledge-graph {
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .bottom-panel {
+      background-color: #1a1a7f;
+      padding: 20px;
+      margin: 20px;
+      border-radius: 8px;
+    }
+    body.light-mode .bottom-panel {
+      background-color: #d0d0ff;
+    }
+    .bottom-panel .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .bottom-panel .tab {
+      padding: 10px;
+      background: #222244;
+      border: 1px solid #00f0ff;
+      border-radius: 6px;
+      color: #00f0ff;
+      cursor: pointer;
+    }
+    body.light-mode .bottom-panel .tab {
+      background: #e0e0e0;
+      border: 1px solid #0b0b1e;
+      color: #0b0b1e;
+    }
+    .bottom-panel .tab.active {
+      background: #00f0ff;
+      color: #0b0b1e;
+    }
+    body.light-mode .bottom-panel .tab.active {
+      background: #a0a0ff;
+    }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 400px;
+      height: 100%;
+      background: #111144;
+      padding: 20px;
+      box-shadow: -5px 0 10px rgba(0,0,0,0.5);
+      transition: right 0.3s;
+      z-index: 200;
+    }
+    body.light-mode .side-drawer {
+      background: #f0f0f0;
+    }
+    .side-drawer.active {
+      right: 0;
+    }
+    .side-drawer button {
+      background: #ff4d4d;
+      border: none;
+      padding: 10px;
+      color: #fff;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    body.light-mode .side-drawer button {
+      color: #0b0b1e;
+    }
+    .export-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #111144;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px #00f0ff;
+      display: none;
+      z-index: 300;
+    }
+    body.light-mode .export-popup {
+      background: #f0f0f0;
+      box-shadow: 0 0 10px #0b0b1e;
+    }
+    .export-popup.active {
+      display: block;
+    }
+    .export-popup button {
+      margin: 10px;
+      padding: 10px;
+      background: #00f0ff;
+      color: #0b0b1e;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    body.light-mode .export-popup button {
+      background: #a0a0ff;
+    }
+    .settings-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #111144;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px #00f0ff;
+      display: none;
+      z-index: 300;
+      width: 100%;
+      max-width: 400px;
+    }
+    body.light-mode .settings-modal {
+      background: #f0f0f0;
+      box-shadow: 0 0 10px #0b0b1e;
+    }
+    .settings-modal.active {
+      display: block;
+    }
+    .settings-modal h3 {
+      color: #00f0ff;
+      margin-bottom: 20px;
+    }
+    body.light-mode .settings-modal h3 {
+      color: #0b0b1e;
+    }
+    .settings-modal label {
+      display: block;
+      margin: 10px 0;
+    }
+    .settings-modal select, .settings-modal button {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      background: #222244;
+      border: 1px solid #00f0ff;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 16px;
+    }
+    body.light-mode .settings-modal select,
+    body.light-mode .settings-modal button {
+      background: #e0e0e0;
+      border: 1px solid #0b0b1e;
+      color: #0b0b1e;
+    }
+    .settings-modal button {
+      background: #00f0ff;
+      color: #0b0b1e;
+      cursor: pointer;
+    }
+    body.light-mode .settings-modal button {
+      background: #a0a0ff;
+    }
+    .settings-modal button:hover {
+      background: #00ccff;
+    }
+    body.light-mode .settings-modal button:hover {
+      background: #8080ff;
+    }
+    @media (max-width: 1024px) {
+      .main-container {
+        flex-direction: column;
+      }
+      .left-panel, .right-panel {
+        width: 100%;
+        margin: 10px 0;
+      }
+      .right-panel {
+        display: none;
+      }
+      .right-panel.active {
+        display: block;
+      }
+    }
+    @media (max-width: 768px) {
+      .main-container, .left-panel, .center-panel, .bottom-panel {
+        margin: 10px;
+        padding: 10px;
+      }
+      .topbar, header {
+        padding: 10px;
+      }
+      .topbar .logo, header h1 {
+        font-size: 20px;
+      }
+      .search-panel {
+        flex-direction: column;
+      }
+      .search-panel input, .search-panel button {
+        width: 100%;
+      }
+      .side-drawer {
+        width: 100%;
+        right: -100%;
+      }
+      .side-drawer.active {
+        right: 0;
+      }
+      .settings-modal {
+        width: 90%;
+      }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <div class="starfield"></div>
+  <div class="topbar">
+    <div class="logo">🚀</div>
+    <div class="controls">
+      <button class="dark-mode-btn" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+      <button id="voiceBtn">🔊 Voice Search</button>
+      <button id="aiRefreshBtn" onclick="refreshWithAI()">🤖 AI Refresh</button> <!-- New AI Button -->
+      <button id="settingsBtn" onclick="openSettings()">⚙️ Settings</button>
+      <button id="logoutBtn" onclick="logout()">🚪 Logout</button>
+    </div>
+  </div>
+  <header>
+    <h1>NASA Space Biology AI Explorer</h1>
+  </header>
+  <div class="search-panel">
+    <input type="text" id="searchInput" placeholder="Type a topic or use voice..." />
+    <button id="searchBtn">🔍 Search</button>
+  </div>
+  <div class="main-container">
+    <div class="left-panel">
+      <h3>Filters</h3>
+      <div class="accordion">
+        <div class="accordion-header">Year Range</div>
+        <div class="accordion-content">
+          <input type="range" id="yearStart" min="1980" max="2025" value="1980">
+          <input type="range" id="yearEnd" min="1980" max="2025" value="2025">
+          <p>From: <span id="yearStartValue">1980</span> To: <span id="yearEndValue">2025</span></p>
+        </div>
+      </div>
+      <div class="accordion">
+        <div class="accordion-header">Organisms</div>
+        <div class="accordion-content">
+          <div class="checkboxes">
+            <label><input type="checkbox" value="humans" checked> Humans</label>
+            <label><input type="checkbox" value="rodents"> Rodents</label>
+            <label><input type="checkbox" value="plants"> Plants</label>
+            <label><input type="checkbox" value="microbes"> Microbes</label>
+          </div>
+        </div>
+      </div>
+      <div class="accordion">
+        <div class="accordion-header">Topics</div>
+        <div class="accordion-content">
+          <div class="checkboxes">
+            <label><input type="checkbox" value="microgravity" checked> Microgravity</label>
+            <label><input type="checkbox" value="radiation"> Radiation</label>
+            <label><input type="checkbox" value="bone_loss"> Bone Loss</label>
+            <label><input type="checkbox" value="immunity"> Immunity</label>
+          </div>
+        </div>
+      </div>
+      <div class="accordion">
+        <div class="accordion-header">Impact Score</div>
+        <div class="accordion-content">
+          <input type="range" id="impactScore" min="0" max="10" value="0">
+          <p>Min Impact: <span id="impactScoreValue">0</span></p>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button id="exportBtn">📥 Export Results</button>
+      </div>
+    </div>
+    <div class="center-panel">
+      <h3>Results</h3>
+      <div id="results"></div>
+    </div>
+    <div class="right-panel">
+      <h3>Knowledge Graph</h3>
+      <div class="knowledge-graph" id="knowledgeGraph"></div>
+    </div>
+  </div>
+  <div class="bottom-panel">
+    <div class="tabs">
+      <div class="tab active" data-tab="trends">Trends</div>
+      <div class="tab" data-tab="distribution">Topic Distribution</div>
+      <div class="tab" data-tab="gaps">Research Gaps</div>
+    </div>
+    <div id="visuals">
+      <canvas id="trendChart"></canvas>
+      <canvas id="distributionChart" style="display: none;"></canvas>
+      <canvas id="gapHeatmap" style="display: none;"></canvas>
+    </div>
+  </div>
+  <div class="side-drawer" id="sideDrawer">
+    <button onclick="closeDrawer()">Close</button>
+    <div id="drawerContent"></div>
+  </div>
+  <div class="export-popup" id="exportPopup">
+    <h3>Export Results</h3>
+    <button onclick="exportToPDF()">PDF</button>
+    <button onclick="exportToExcel()">Excel</button>
+    <button onclick="exportToPNG()">PNG</button>
+    <button onclick="closeExportPopup()">Cancel</button>
+  </div>
+  <div class="settings-modal" id="settingsModal">
+    <h3>Settings</h3>
+    <label>
+      Default Theme:
+      <select id="themeSelect">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+    <label>
+      Trend Chart Type:
+      <select id="trendChartType">
+        <option value="line">Line</option>
+        <option value="area">Area</option>
+      </select>
+    </label>
+    <label>
+      Distribution Chart Type:
+      <select id="distributionChartType">
+        <option value="bar">Bar</option>
+        <option value="pie">Pie</option>
+      </select>
+    </label>
+    <button onclick="saveSettings()">Save</button>
+    <button onclick="closeSettings()">Cancel</button>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
