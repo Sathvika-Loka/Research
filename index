@@ -1,623 +1,164 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NASA Space Biology AI Explorer</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/dist/vis-network.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@framer/motion@10.12.16/dist/framer-motion.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CATCH ME</title>
   <style>
-    /* Keep your existing styles */
+    :root {
+      --bg: #0b1020;
+      --text: #ffffff;
+      --accent: #22d3ee;
+      --hud-height: 80px;
+      --catcher-color: #22c55e;
+      --letter-color: #f8fafc;
+      --good-color: #22c55e;
+      --bad-color: #ef4444;
+      --bubble-green: #22c55e;
+      --bubble-blue: #3b82f6;
+      --bubble-yellow: #eab308;
+      --bubble-red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #0b0b1e;
-      color: #fff;
-      transition: background-color 0.3s, color 0.3s;
-    }
-    body.light-mode {
-      background-color: #fff;
-      color: #0b0b1e;
-    }
-    .starfield {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
-      z-index: -1;
-      display: none;
-    }
-    body.dark-mode .starfield {
-      display: block;
-    }
-    .starfield::before {
-      content: '';
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"><circle cx="2" cy="2" r="1" fill="white"/></svg>') repeat;
-      animation: twinkle 10s infinite;
-      opacity: 0.3;
-    }
-    @keyframes twinkle {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 0.6; }
-    }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 15px 30px;
-      background: linear-gradient(to right, #0b0b1e, #1a1a7f);
-      color: #00f0ff;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    body.light-mode .topbar {
-      background: linear-gradient(to right, #e0e0e0, #a0a0ff);
-      color: #0b0b1e;
-    }
-    .topbar .logo {
-      font-size: 24px;
-      text-shadow: 0 0 8px #00f0ff;
-    }
-    body.light-mode .topbar .logo {
-      text-shadow: none;
-    }
-    .topbar .controls button {
-      margin-left: 10px;
-      padding: 8px 12px;
-      background: #222244;
-      border: 1px solid #00f0ff;
-      border-radius: 6px;
-      color: #00f0ff;
-      cursor: pointer;  
-      font-weight: bold;
-      transition: all 0.3s;
-    }
-    body.light-mode .topbar .controls button {
-      background: #e0e0e0;
-      border: 1px solid #0b0b1e;
-      color: #0b0b1e;
-    }
-    .topbar .controls button:hover {
-      background: #00f0ff;
-      color: #0b0b1e;
-      transform: scale(1.05);
-    }
-    body.light-mode .topbar .controls button:hover {
-      background: #a0a0ff;
-    }
-    header h1 {
-      font-size: 28px;
-      font-weight: bold;
-      letter-spacing: 1px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: #00f0ff;
-      text-shadow: 0 0 8px #00f0ff;
-      padding: 20px 30px;
-    }
-    body.light-mode header h1 {
-      color: #0b0b1e;
-      text-shadow: none;
-    }
-    .search-panel {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin: 20px;
-      gap: 10px;
-    }
-    .search-panel input {
-      flex: 1;
-      padding: 12px;
-      border-radius: 8px;
-      border: 2px solid #00f0ff;
-      background-color: #111144;
-      color: #fff;
-      font-size: 16px;
-    }
-    body.light-mode .search-panel input {
-      border: 2px solid #0b0b1e;
-      background-color: #f0f0f0;
-      color: #0b0b1e;
-    }
-    .search-panel button {
-      padding: 12px 18px;
-      border-radius: 8px;
-      background-color: #00f0ff;
-      color: #0b0b1e;
-      font-weight: bold;
-      cursor: pointer;
-      border: none;
-      transition: all 0.3s;
-    }
-    body.light-mode .search-panel button {
-      background-color: #a0a0ff;
-    }
-    .search-panel button:hover {
-      background: #00ccff;
-      transform: scale(1.05);
-    }
-    body.light-mode .search-panel button:hover {
-      background: #8080ff;
-    }
-    .left-panel {
-      width: 20%;
-      background-color: #111144;
-      padding: 10px;
-      border-radius: 8px;
-    }
-    body.light-mode .left-panel {
-      background-color: #f0f0f0;
-    }
-    .accordion {
-      margin-bottom: 10px;
-    }
-    .accordion-header {
-      background: #222244;
-      padding: 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      color: #00f0ff;
-      font-weight: bold;
-    }
-    body.light-mode .accordion-header {
-      background: #e0e0e0;
-      color: #0b0b1e;
-    }
-    .accordion-content {
-      display: none;
-      padding: 10px;
-      background: #1a1a7f;
-      border-radius: 6px;
-    }
-    body.light-mode .accordion-content {
-      background: #d0d0ff;
-    }
-    .accordion-content.active {
-      display: block;
-    }
-    .slider, .checkboxes {
-      margin: 10px 0;
-    }
-    .action-buttons button {
-      width: 100%;
-      padding: 12px;
-      margin: 5px 0;
-      background: #00f0ff;
-      color: #0b0b1e;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-    body.light-mode .action-buttons button {
-      background: #a0a0ff;
-    }
-    .action-buttons button:hover {
-      background: #00ccff;
-      transform: scale(1.05);
-    }
-    body.light-mode .action-buttons button:hover {
-      background: #8080ff;
-    }
-    .main-container {
-      display: flex;
-      gap: 20px;
-      padding: 0 20px 20px 20px;
-    }
-    .center-panel {
-      flex: 1;
-      background-color: #1a1a7f;
-      padding: 10px;
-      border-radius: 8px;
-    }
-    body.light-mode .center-panel {
-      background-color: #d0d0ff;
-    }
-    .right-panel {
-      width: 20%;
-      background-color: #111144;
-      padding: 10px;
-      border-radius: 8px;
-    }
-    body.light-mode .right-panel {
-      background-color: #f0f0f0;
-    }
-    .card {
-      background-color: #222244;
-      border: 1px solid #00f0ff;
-      padding: 15px;
-      margin-bottom: 15px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: transform 0.3s;
-    }
-    body.light-mode .card {
-      background-color: #e0e0e0;
-      border: 1px solid #0b0b1e;
-    }
-    .card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 0 10px #00f0ff;
-    }
-    body.light-mode .card:hover {
-      box-shadow: 0 0 10px #0b0b1e;
-    }
-    .card h3 {
-      margin: 0 0 10px 0;
-      color: #00f0ff;
-    }
-    body.light-mode .card h3 {
-      color: #0b0b1e;
-    }
-    .card p {
-      margin: 5px 0;
-    }
-    .card ul {
-      margin: 5px 0 5px 20px;
-    }
-    .card-buttons button {
-      margin-right: 10px;
-      padding: 8px 12px;
-      background: #222244;
-      border: 1px solid #00f0ff;
-      border-radius: 6px;
-      color: #00f0ff;
-      cursor: pointer;
-    }
-    body.light-mode .card-buttons button {
-      background: #e0e0e0;
-      border: 1px solid #0b0b1e;
-      color: #0b0b1e;
-    }
-    .card-buttons button:hover {
-      background: #00f0ff;
-      color: #0b0b1e;
-    }
-    body.light-mode .card-buttons button:hover {
-      background: #a0a0ff;
-    }
-    .knowledge-graph {
-      height: 300px;
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 8px;
-    }
-    body.light-mode .knowledge-graph {
-      background: rgba(0, 0, 0, 0.1);
-    }
-    .bottom-panel {
-      background-color: #1a1a7f;
-      padding: 20px;
-      margin: 20px;
-      border-radius: 8px;
-    }
-    body.light-mode .bottom-panel {
-      background-color: #d0d0ff;
-    }
-    .bottom-panel .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .bottom-panel .tab {
-      padding: 10px;
-      background: #222244;
-      border: 1px solid #00f0ff;
-      border-radius: 6px;
-      color: #00f0ff;
-      cursor: pointer;
-    }
-    body.light-mode .bottom-panel .tab {
-      background: #e0e0e0;
-      border: 1px solid #0b0b1e;
-      color: #0b0b1e;
-    }
-    .bottom-panel .tab.active {
-      background: #00f0ff;
-      color: #0b0b1e;
-    }
-    body.light-mode .bottom-panel .tab.active {
-      background: #a0a0ff;
-    }
-    .side-drawer {
-      position: fixed;
-      top: 0;
-      right: -400px;
-      width: 400px;
-      height: 100%;
-      background: #111144;
-      padding: 20px;
-      box-shadow: -5px 0 10px rgba(0,0,0,0.5);
-      transition: right 0.3s;
-      z-index: 200;
-    }
-    body.light-mode .side-drawer {
-      background: #f0f0f0;
-    }
-    .side-drawer.active {
-      right: 0;
-    }
-    .side-drawer button {
-      background: #ff4d4d;
-      border: none;
-      padding: 10px;
-      color: #fff;
-      cursor: pointer;
-      border-radius: 6px;
-    }
-    body.light-mode .side-drawer button {
-      color: #0b0b1e;
-    }
-    .export-popup {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: #111144;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 0 10px #00f0ff;
-      display: none;
-      z-index: 300;
-    }
-    body.light-mode .export-popup {
-      background: #f0f0f0;
-      box-shadow: 0 0 10px #0b0b1e;
-    }
-    .export-popup.active {
-      display: block;
-    }
-    .export-popup button {
-      margin: 10px;
-      padding: 10px;
-      background: #00f0ff;
-      color: #0b0b1e;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    body.light-mode .export-popup button {
-      background: #a0a0ff;
-    }
-    .settings-modal {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: #111144;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 0 10px #00f0ff;
-      display: none;
-      z-index: 300;
-      width: 100%;
-      max-width: 400px;
-    }
-    body.light-mode .settings-modal {
-      background: #f0f0f0;
-      box-shadow: 0 0 10px #0b0b1e;
-    }
-    .settings-modal.active {
-      display: block;
-    }
-    .settings-modal h3 {
-      color: #00f0ff;
-      margin-bottom: 20px;
-    }
-    body.light-mode .settings-modal h3 {
-      color: #0b0b1e;
-    }
-    .settings-modal label {
-      display: block;
-      margin: 10px 0;
-    }
-    .settings-modal select, .settings-modal button {
-      width: 100%;
-      padding: 10px;
-      margin: 5px 0;
-      background: #222244;
-      border: 1px solid #00f0ff;
-      border-radius: 6px;
-      color: #fff;
-      font-size: 16px;
-    }
-    body.light-mode .settings-modal select,
-    body.light-mode .settings-modal button {
-      background: #e0e0e0;
-      border: 1px solid #0b0b1e;
-      color: #0b0b1e;
-    }
-    .settings-modal button {
-      background: #00f0ff;
-      color: #0b0b1e;
-      cursor: pointer;
-    }
-    body.light-mode .settings-modal button {
-      background: #a0a0ff;
-    }
-    .settings-modal button:hover {
-      background: #00ccff;
-    }
-    body.light-mode .settings-modal button:hover {
-      background: #8080ff;
-    }
-    @media (max-width: 1024px) {
-      .main-container {
-        flex-direction: column;
-      }
-      .left-panel, .right-panel {
-        width: 100%;
-        margin: 10px 0;
-      }
-      .right-panel {
-        display: none;
-      }
-      .right-panel.active {
-        display: block;
-      }
-    }
-    @media (max-width: 768px) {
-      .main-container, .left-panel, .center-panel, .bottom-panel {
-        margin: 10px;
-        padding: 10px;
-      }
-      .topbar, header {
-        padding: 10px;
-      }
-      .topbar .logo, header h1 {
-        font-size: 20px;
-      }
-      .search-panel {
-        flex-direction: column;
-      }
-      .search-panel input, .search-panel button {
-        width: 100%;
-      }
-      .side-drawer {
-        width: 100%;
-        right: -100%;
-      }
-      .side-drawer.active {
-        right: 0;
-      }
-      .settings-modal {
-        width: 90%;
-      }
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Shared */
+    .hidden { display: none !important; }
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Start screen */
+    #startScreen { background: radial-gradient(1200px 800px at 50% 80%, #0b122a 0%, #090f1f 40%, #070b18 70%, #04060d 100%); }
+    #bubbleLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .bubble {
+      position: absolute; border-radius: 50%; opacity: 0.9;
+      filter: blur(0.2px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2), inset 0 0 12px rgba(255,255,255,0.25);
+      will-change: transform;
+    }
+
+    .start-content { position: relative; width: min(900px, 92vw); height: 100%; display: flex; flex-direction: column; }
+    .title {
+      text-align: center; font-size: clamp(32px, 6vw, 64px); letter-spacing: 4px; margin: 28px 0 0 0;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.25), 0 0 24px rgba(34, 211, 238, 0.35);
+    }
+    .start-btn {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: 40px; padding: 14px 28px; border-radius: 999px; font-size: 18px; font-weight: 700;
+      color: #071019; background: linear-gradient(180deg, #34d399, #10b981);
+      border: none; cursor: pointer; box-shadow: 0 12px 24px rgba(16, 185, 129, 0.35), inset 0 -2px 0 rgba(0,0,0,0.2);
+      transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+    }
+    .start-btn:hover { transform: translateX(-50%) scale(1.03); filter: brightness(1.05); box-shadow: 0 16px 28px rgba(16,185,129,0.45); }
+    .start-btn:active { transform: translateX(-50%) scale(0.98); }
+
+    /* Game screen */
+    #gameScreen { display: grid; grid-template-rows: var(--hud-height) 1fr; }
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      padding: 10px 16px; gap: 10px; height: var(--hud-height);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(6px);
+    }
+    .hud .left { justify-self: start; font-weight: 600; }
+    .hud .center { justify-self: center; font-weight: 900; letter-spacing: 3px; }
+    .hud .right { justify-self: end; font-weight: 600; }
+
+    .target { margin-left: 16px; font-weight: 800; color: var(--accent); text-shadow: 0 0 10px rgba(34,211,238,0.35); }
+
+    #gameArea {
+      position: relative; width: 100vw; height: calc(100vh - var(--hud-height));
+      overflow: hidden; background: radial-gradient(800px 400px at 50% 0%, rgba(59,130,246,0.1), transparent 50%);
+      outline: none;
+    }
+
+    #catcher {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: clamp(90px, 12vw, 140px); height: 18px;
+      background: linear-gradient(180deg, #34d399, #059669);
+      border-radius: 10px;
+      box-shadow: 0 4px 18px rgba(16,185,129,0.35), inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    .letter {
+      position: absolute; top: -40px; font-weight: 900; color: var(--letter-color);
+      font-size: clamp(20px, 3vw, 32px); text-shadow: 0 2px 0 rgba(0,0,0,0.3), 0 0 12px rgba(255,255,255,0.18);
+      pointer-events: none; user-select: none;
+    }
+
+    /* Feedback flashes */
+    .flash-good { animation: flashGood 360ms ease; }
+    .flash-bad { animation: flashBad 360ms ease; }
+    @keyframes flashGood { from { box-shadow: inset 0 0 0 0 rgba(34,197,94,0.0); } 50% { box-shadow: inset 0 0 0 6px rgba(34,197,94,0.35); } to { box-shadow: inset 0 0 0 0 rgba(34,197,94,0.0); } }
+    @keyframes flashBad { from { box-shadow: inset 0 0 0 0 rgba(239,68,68,0.0); } 50% { box-shadow: inset 0 0 0 6px rgba(239,68,68,0.35); } to { box-shadow: inset 0 0 0 0 rgba(239,68,68,0.0); } }
+
+    /* Game over modal */
+    .modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.4); }
+    .modal .card {
+      background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 22px 22px 18px 22px; width: min(440px, 92vw);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      text-align: center;
+    }
+    .modal .card h2 { margin: 0 0 8px 0; }
+    .primary-btn {
+      margin-top: 12px; padding: 12px 20px; border-radius: 999px; font-weight: 800; border: none; cursor: pointer;
+      color: #071019; background: linear-gradient(180deg, #34d399, #10b981);
+      box-shadow: 0 10px 24px rgba(16,185,129,0.35), inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    /* Accessibility helpers */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 640px) {
+      .hud { grid-template-columns: 1fr; grid-auto-rows: min-content; gap: 6px; text-align: center; height: auto; padding-bottom: 12px; }
+      #gameScreen { grid-template-rows: auto 1fr; }
+      #gameArea { height: calc(100vh - 140px); }
+      .target { display: block; margin-left: 0; margin-top: 6px; }
     }
   </style>
+  <script defer src="script.js"></script>
 </head>
-<body class="dark-mode">
-  <div class="starfield"></div>
-  <div class="topbar">
-    <div class="logo">🚀</div>
-    <div class="controls">
-      <button class="dark-mode-btn" onclick="toggleDarkMode()">🌙 Dark Mode</button>
-      <button id="voiceBtn">🔊 Voice Search</button>
-      <button id="aiRefreshBtn" onclick="refreshWithAI()">🤖 AI Refresh</button> <!-- New AI Button -->
-      <button id="settingsBtn" onclick="openSettings()">⚙️ Settings</button>
-      <button id="logoutBtn" onclick="logout()">🚪 Logout</button>
+<body>
+  <!-- Start Screen -->
+  <section id="startScreen" class="screen" aria-labelledby="gameTitle">
+    <div id="bubbleLayer" aria-hidden="true"></div>
+    <div class="start-content">
+      <h1 id="gameTitle" class="title">CATCH ME</h1>
+      <button id="startBtn" class="start-btn" aria-label="Start game">Start</button>
     </div>
-  </div>
-  <header>
-    <h1>NASA Space Biology AI Explorer</h1>
-  </header>
-  <div class="search-panel">
-    <input type="text" id="searchInput" placeholder="Type a topic or use voice..." />
-    <button id="searchBtn">🔍 Search</button>
-  </div>
-  <div class="main-container">
-    <div class="left-panel">
-      <h3>Filters</h3>
-      <div class="accordion">
-        <div class="accordion-header">Year Range</div>
-        <div class="accordion-content">
-          <input type="range" id="yearStart" min="1980" max="2025" value="1980">
-          <input type="range" id="yearEnd" min="1980" max="2025" value="2025">
-          <p>From: <span id="yearStartValue">1980</span> To: <span id="yearEndValue">2025</span></p>
+  </section>
+
+  <!-- Game Screen -->
+  <section id="gameScreen" class="screen hidden">
+    <header class="hud" role="navigation" aria-label="Game HUD">
+      <div class="left">Time: <span id="timeValue">60</span>s</div>
+      <div class="center">CATCH ME <span class="target">Target: <span id="targetLetter">A</span></span></div>
+      <div class="right">Score: <span id="scoreValue">0</span></div>
+    </header>
+    <div id="gameArea" tabindex="0" aria-label="Game area. Use left and right arrows or drag to move the catcher.">
+      <div id="catcher" aria-hidden="true"></div>
+
+      <div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+        <div class="card">
+          <h2 id="overTitle">Time's up!</h2>
+          <p>Your score: <strong><span id="finalScore">0</span></strong></p>
+          <button id="restartBtn" class="primary-btn">Play again</button>
         </div>
       </div>
-      <div class="accordion">
-        <div class="accordion-header">Organisms</div>
-        <div class="accordion-content">
-          <div class="checkboxes">
-            <label><input type="checkbox" value="humans" checked> Humans</label>
-            <label><input type="checkbox" value="rodents"> Rodents</label>
-            <label><input type="checkbox" value="plants"> Plants</label>
-            <label><input type="checkbox" value="microbes"> Microbes</label>
-          </div>
-        </div>
-      </div>
-      <div class="accordion">
-        <div class="accordion-header">Topics</div>
-        <div class="accordion-content">
-          <div class="checkboxes">
-            <label><input type="checkbox" value="microgravity" checked> Microgravity</label>
-            <label><input type="checkbox" value="radiation"> Radiation</label>
-            <label><input type="checkbox" value="bone_loss"> Bone Loss</label>
-            <label><input type="checkbox" value="immunity"> Immunity</label>
-          </div>
-        </div>
-      </div>
-      <div class="accordion">
-        <div class="accordion-header">Impact Score</div>
-        <div class="accordion-content">
-          <input type="range" id="impactScore" min="0" max="10" value="0">
-          <p>Min Impact: <span id="impactScoreValue">0</span></p>
-        </div>
-      </div>
-      <div class="action-buttons">
-        <button id="exportBtn">📥 Export Results</button>
-      </div>
     </div>
-    <div class="center-panel">
-      <h3>Results</h3>
-      <div id="results"></div>
-    </div>
-    <div class="right-panel">
-      <h3>Knowledge Graph</h3>
-      <div class="knowledge-graph" id="knowledgeGraph"></div>
-    </div>
-  </div>
-  <div class="bottom-panel">
-    <div class="tabs">
-      <div class="tab active" data-tab="trends">Trends</div>
-      <div class="tab" data-tab="distribution">Topic Distribution</div>
-      <div class="tab" data-tab="gaps">Research Gaps</div>
-    </div>
-    <div id="visuals">
-      <canvas id="trendChart"></canvas>
-      <canvas id="distributionChart" style="display: none;"></canvas>
-      <canvas id="gapHeatmap" style="display: none;"></canvas>
-    </div>
-  </div>
-  <div class="side-drawer" id="sideDrawer">
-    <button onclick="closeDrawer()">Close</button>
-    <div id="drawerContent"></div>
-  </div>
-  <div class="export-popup" id="exportPopup">
-    <h3>Export Results</h3>
-    <button onclick="exportToPDF()">PDF</button>
-    <button onclick="exportToExcel()">Excel</button>
-    <button onclick="exportToPNG()">PNG</button>
-    <button onclick="closeExportPopup()">Cancel</button>
-  </div>
-  <div class="settings-modal" id="settingsModal">
-    <h3>Settings</h3>
-    <label>
-      Default Theme:
-      <select id="themeSelect">
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-      </select>
-    </label>
-    <label>
-      Trend Chart Type:
-      <select id="trendChartType">
-        <option value="line">Line</option>
-        <option value="area">Area</option>
-      </select>
-    </label>
-    <label>
-      Distribution Chart Type:
-      <select id="distributionChartType">
-        <option value="bar">Bar</option>
-        <option value="pie">Pie</option>
-      </select>
-    </label>
-    <button onclick="saveSettings()">Save</button>
-    <button onclick="closeSettings()">Cancel</button>
-  </div>
-  <script src="script.js"></script>
+  </section>
+
+  <span class="sr-only" id="instructions">Use Left/Right arrow keys (or A/D) to move the catcher and catch the target letter.</span>
 </body>
 </html>
